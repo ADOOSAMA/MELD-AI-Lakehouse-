@@ -1,9 +1,3 @@
-"""
-FastAPI Web Service for Power BI LLM Q&A
-
-Provides REST API interface for LLM Q&A service
-"""
-
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from typing import Dict, List, Optional
@@ -16,7 +10,6 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# Initialize mock LLM service
 llm_processor = MockLLMService()
 
 class QueryRequest(BaseModel):
@@ -36,7 +29,6 @@ class QueryResponse(BaseModel):
 
 @app.post("/query", response_model=QueryResponse)
 async def process_query(request: QueryRequest):
-    """Process natural language query"""
     try:
         result = llm_processor.process_query(request.query)
         return QueryResponse(**result)
@@ -45,13 +37,11 @@ async def process_query(request: QueryRequest):
 
 @app.get("/suggestions/{intent}")
 async def get_suggestions(intent: str):
-    """Get query suggestions"""
     suggestions = llm_processor.get_query_suggestions(intent)
     return {"intent": intent, "suggestions": suggestions}
 
 @app.get("/health")
 async def health_check():
-    """Health check"""
     return {"status": "healthy", "service": "ICU Data Q&A API"}
 
 if __name__ == "__main__":

@@ -1,20 +1,14 @@
 # Azure Databricks Lakehouse - MELD Score Analysis System
 
-A comprehensive medical data analysis system for ICU patient monitoring with Natural Language Processing capabilities for clinical decision support.
+Medical data analysis system for ICU patient monitoring with natural language query support.
 
-## Key Features
+## Features
 
-- **MELD Score Analysis**: Real-time calculation and risk stratification
-- **Natural Language Queries**: Ask questions about medical data in plain English
-- **Power BI Integration**: Direct connection to Gold layer data with DAX time intelligence
-- **Azure Databricks Lakehouse**: Complete Bronze → Silver → Gold ETL pipeline
-- **Security**: Row-level security and whitelisted DAX queries
-
-## Architecture
-
-```
-Medical Data → Bronze → Silver → Gold → Power BI → LLM Q&A
-```
+- MELD score calculation and risk stratification
+- Natural language queries on medical data
+- Power BI integration with DAX time intelligence
+- Bronze → Silver → Gold ETL pipeline on Azure Databricks
+- Row-level security and whitelisted DAX queries
 
 ## Quick Start
 
@@ -36,7 +30,7 @@ Medical Data → Bronze → Silver → Gold → Power BI → LLM Q&A
    ```bash
    # Main Streamlit app
    streamlit run meld_score_app.py
-   
+
    # LLM Q&A interface
    streamlit run powerbi/llm_integration/qa_interface.py
    ```
@@ -53,35 +47,10 @@ azure_databricks_lakehouse/
 └── data/                          # Medical data storage
 ```
 
-## Example Queries
-
-- "What is the average MELD score?"
-- "How many high risk patients are there?"
-- "Show me the score distribution"
-- "What is the risk breakdown?"
-
 ## Technical Stack
 
-- **Frontend**: Streamlit
-- **Data Processing**: PySpark, Pandas
-- **Analytics**: Power BI with DAX
-- **Cloud**: Azure Databricks Lakehouse
-- **Security**: Row-level security, audit logging
-
-## Results
-
-- **Data Processing Efficiency**: Improved by 80%
-- **Query Response Time**: Reduced by 70%
-
-## Skills Demonstrated
-
-- Python Programming & Data Science
-- Azure Databricks Lakehouse Architecture
-- Power BI Integration & DAX Development
-- Natural Language Processing
-- Medical Informatics & Clinical Decision Support
-- Security & Compliance
-
----
-
-**Combining traditional data science with modern AI technology for secure, intelligent healthcare data solutions.**
+- Frontend: Streamlit
+- Data Processing: PySpark, Pandas
+- Analytics: Power BI with DAX
+- Cloud: Azure Databricks Lakehouse
+- Security: Row-level security, audit logging
