@@ -12,14 +12,14 @@ This folder contains the core ETL notebooks for the Azure Databricks Lakehouse p
   - Save to Raw layer
 
 ### 2. Bronze Layer ETL
-- **`01_bronze_etl_full_data.py`** - Bronze layer data cleaning
+- **`01_bronze_etl.py`** - Bronze layer data cleaning
   - Read complete data from Raw layer
   - Data cleaning and standardization
   - Add data quality scores
   - Save to Bronze layer
 
 ### 3. Silver Layer ETL
-- **`02_silver_etl_fixed.py`** - Silver layer data aggregation
+- **`02_silver_etl.py`** - Silver layer data aggregation
   - Read data from Bronze layer
   - Aggregate by patient and time window
   - Add risk scoring and trend analysis
@@ -27,7 +27,7 @@ This folder contains the core ETL notebooks for the Azure Databricks Lakehouse p
   - Save to Silver layer
 
 ### 4. Gold Layer ETL
-- **`03_gold_etl_fixed.py`** - Gold layer data analysis and MELD scoring
+- **`03_gold_etl.py`** - Gold layer data analysis and MELD scoring
   - Read data from Silver layer
   - Calculate MELD scores
   - Create risk stratification
@@ -44,17 +44,17 @@ This folder contains the core ETL notebooks for the Azure Databricks Lakehouse p
 
 2. **Run Bronze Layer ETL**
    ```
-   01_bronze_etl_full_data.py
+   01_bronze_etl.py
    ```
 
 3. **Run Silver Layer ETL**
    ```
-   02_silver_etl_fixed.py
+   02_silver_etl.py
    ```
 
 4. **Run Gold Layer ETL**
    ```
-   03_gold_etl_fixed.py
+   03_gold_etl.py
    ```
 
 ## Data Flow

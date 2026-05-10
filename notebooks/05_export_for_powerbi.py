@@ -20,15 +20,6 @@ try:
                 
 except Exception as e:
     print(f"Check Gold layer data failed: {e}")
-# Check Gold layer data
-try:
-    gold_files = dbutils.fs.ls("/FileStore/icu-data/gold/")
-    print("Gold layer file list:")
-    for file in gold_files:
-        print(f"  - {file.name}")
-    print(f"\nGold layer file count: {len(gold_files)}")
-except Exception as e:
-    print(f"Check Gold layer data failed: {e}")
 
 # Export patient profile data
 try:
@@ -77,7 +68,6 @@ except Exception as e:
 
 print("Data export completed! Files ready for Power BI import.")
 
-# Re-export as single files
 # Re-export as single files
 print("Re-exporting as single files...")
 

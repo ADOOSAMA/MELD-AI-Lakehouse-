@@ -1,8 +1,4 @@
-"""
-Azure Databricks Lakehouse Deployment Script
-
-Automated deployment of Azure Databricks lakehouse ETL system
-"""
+"""Azure Databricks Lakehouse Deployment Script"""
 
 import yaml
 import json
@@ -17,7 +13,6 @@ from databricks_cli.jobs.api import JobsApi
 from databricks_cli.clusters.api import ClustersApi
 
 class AzureDatabricksDeployer:
-    """Azure Databricks deployer"""
     
     def __init__(self, config_path: str = "config/databricks_config.yaml"):
         self.config = self._load_config(config_path)
@@ -25,7 +20,6 @@ class AzureDatabricksDeployer:
         self.api_client = None
         
     def _load_config(self, config_path: str) -> dict:
-        """Load configuration file"""
         try:
             with open(config_path, 'r', encoding='utf-8') as file:
                 return yaml.safe_load(file)
@@ -33,7 +27,6 @@ class AzureDatabricksDeployer:
             raise Exception(f"Failed to load config: {e}")
     
     def _setup_logger(self) -> logging.Logger:
-        """Setup logger"""
         logger = logging.getLogger(__name__)
         logger.setLevel(logging.INFO)
         
@@ -47,7 +40,6 @@ class AzureDatabricksDeployer:
         return logger
     
     def initialize_api_client(self) -> bool:
-        """Initialize Databricks API client"""
         try:
             databricks_config = self.config['databricks']
             
@@ -64,7 +56,6 @@ class AzureDatabricksDeployer:
             return False
     
     def create_cluster(self) -> str:
-        """Create Databricks cluster"""
         try:
             if not self.api_client:
                 if not self.initialize_api_client():
@@ -107,7 +98,6 @@ class AzureDatabricksDeployer:
             
             self.logger.info(f"Cluster created: {cluster_id}")
             
-            # Wait for cluster startup
             self._wait_for_cluster_ready(cluster_id)
             
             return cluster_id
@@ -117,7 +107,6 @@ class AzureDatabricksDeployer:
             return None
     
     def _wait_for_cluster_ready(self, cluster_id: str, timeout_minutes: 10):
-        """Wait for cluster to be ready"""
         try:
             clusters_api = ClustersApi(self.api_client)
             
@@ -135,7 +124,7 @@ class AzureDatabricksDeployer:
                     self.logger.error(f"Cluster {cluster_id} failed to start: {state}")
                     return False
                 
-                time.sleep(30)  # Wait 30 seconds before retry
+                time.sleep(30)
             
             self.logger.error(f"Cluster {cluster_id} startup timeout")
             return False
@@ -145,7 +134,6 @@ class AzureDatabricksDeployer:
             return False
     
     def create_jobs(self, cluster_id: str) -> List[str]:
-        """Create Databricks jobs"""
         try:
             if not self.api_client:
                 if not self.initialize_api_client():
@@ -154,18 +142,15 @@ class AzureDatabricksDeployer:
             jobs_api = JobsApi(self.api_client)
             job_ids = []
             
-            # Bronze ETL job
             bronze_job = self._create_bronze_etl_job(cluster_id)
             bronze_job_id = jobs_api.create_job(bronze_job)['job_id']
             job_ids.append(bronze_job_id)
             
-            # Silver ETL job
-            silver_job = self._create_silver_etl_job(cluster_id)
+            silver_job = self._create_silver_etl_job(cluster_id, bronze_job_id)
             silver_job_id = jobs_api.create_job(silver_job)['job_id']
             job_ids.append(silver_job_id)
             
-            # Gold ETL job
-            gold_job = self._create_gold_etl_job(cluster_id)
+            gold_job = self._create_gold_etl_job(cluster_id, silver_job_id)
             gold_job_id = jobs_api.create_job(gold_job)['job_id']
             job_ids.append(gold_job_id)
             
@@ -177,7 +162,6 @@ class AzureDatabricksDeployer:
             return []
     
     def _create_bronze_etl_job(self, cluster_id: str) -> dict:
-        """Create Bronze ETL job"""
         return {
             "name": "ICU Bronze ETL",
             "new_cluster": {
@@ -197,8 +181,7 @@ class AzureDatabricksDeployer:
             "max_concurrent_runs": 1
         }
     
-    def _create_silver_etl_job(self, cluster_id: str) -> dict:
-        """Create Silver ETL job"""
+    def _create_silver_etl_job(self, cluster_id: str, bronze_job_id: str) -> dict:
         return {
             "name": "ICU Silver ETL",
             "new_cluster": {
@@ -218,13 +201,12 @@ class AzureDatabricksDeployer:
             "max_concurrent_runs": 1,
             "depends_on": [
                 {
-                    "job_id": "bronze_etl_job_id"  # Need to get bronze job ID first
+                    "job_id": bronze_job_id
                 }
             ]
         }
     
-    def _create_gold_etl_job(self, cluster_id: str) -> dict:
-        """Create Gold ETL job"""
+    def _create_gold_etl_job(self, cluster_id: str, silver_job_id: str) -> dict:
         return {
             "name": "ICU Gold ETL",
             "new_cluster": {
@@ -244,15 +226,13 @@ class AzureDatabricksDeployer:
             "max_concurrent_runs": 1,
             "depends_on": [
                 {
-                    "job_id": "silver_etl_job_id"  # Need to get silver job ID first
+                    "job_id": silver_job_id
                 }
             ]
         }
     
     def setup_sql_warehouse(self) -> str:
-        """Setup SQL warehouse"""
         try:
-            # Create SQL warehouse configuration
             warehouse_config = {
                 "name": "ICU-Analytics-Warehouse",
                 "cluster_size": "Small",
@@ -263,7 +243,6 @@ class AzureDatabricksDeployer:
                 "enable_serverless_compute": True
             }
             
-            # Use REST API to create SQL warehouse
             headers = {
                 'Authorization': f'Bearer {self.config["databricks"]["access_token"]}',
                 'Content-Type': 'application/json'
@@ -285,9 +264,7 @@ class AzureDatabricksDeployer:
             return None
     
     def deploy_notebooks(self) -> bool:
-        """Deploy notebooks to workspace"""
         try:
-            # Use Databricks CLI to deploy notebooks
             notebooks_path = "notebooks/"
             workspace_path = "/Workspace/Repos/your-repo/azure_databricks_lakehouse/"
             
@@ -314,9 +291,7 @@ class AzureDatabricksDeployer:
             return False
     
     def setup_powerbi_connection(self, warehouse_id: str) -> bool:
-        """Setup Power BI connection"""
         try:
-            # Get SQL warehouse connection information
             headers = {
                 'Authorization': f'Bearer {self.config["databricks"]["access_token"]}',
                 'Content-Type': 'application/json'
@@ -329,7 +304,6 @@ class AzureDatabricksDeployer:
             
             warehouse_info = response.json()
             
-            # Generate connection string
             connection_string = f"""
             Server: {warehouse_info['odbc_params']['hostname']}
             Port: {warehouse_info['odbc_params']['port']}
@@ -347,34 +321,27 @@ class AzureDatabricksDeployer:
             return False
     
     def run_deployment(self) -> bool:
-        """Run complete deployment"""
         try:
             self.logger.info("Starting Azure Databricks deployment")
             
-            # 1. Initialize API client
             if not self.initialize_api_client():
                 return False
             
-            # 2. Create cluster
             cluster_id = self.create_cluster()
             if not cluster_id:
                 return False
             
-            # 3. Deploy notebooks
             if not self.deploy_notebooks():
                 return False
             
-            # 4. Create jobs
             job_ids = self.create_jobs(cluster_id)
             if not job_ids:
                 return False
             
-            # 5. Setup SQL warehouse
             warehouse_id = self.setup_sql_warehouse()
             if not warehouse_id:
                 return False
             
-            # 6. Setup Power BI connection
             if not self.setup_powerbi_connection(warehouse_id):
                 return False
             
@@ -386,7 +353,6 @@ class AzureDatabricksDeployer:
             return False
 
 def main():
-    """Main function"""
     deployer = AzureDatabricksDeployer()
     success = deployer.run_deployment()
     
@@ -400,4 +366,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

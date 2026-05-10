@@ -1,14 +1,8 @@
 #!/usr/bin/env python3
-"""
-MELD Score Analysis System with NLP Query Interface
-Description: A comprehensive medical data analysis system for ICU patient monitoring
-             with natural language processing capabilities for clinical decision support.
-"""
 
 import streamlit as st
 import pandas as pd
 import matplotlib.pyplot as plt
-import seaborn as sns
 import numpy as np
 from datetime import datetime
 import os
@@ -23,14 +17,7 @@ st.set_page_config(
 )
 
 class NLPQueryProcessor:
-    """
-    Natural Language Query Processor for MELD Score Analysis
-    
-    This class handles natural language queries about medical data.
-    """
-    
     def __init__(self, data: pd.DataFrame):
-        """Initialize with medical data"""
         self.data = data
         self.query_patterns = {
             'average_score': [
@@ -72,7 +59,6 @@ class NLPQueryProcessor:
         }
     
     def process_query(self, query: str) -> Dict[str, Any]:
-        """Process natural language query and return results"""
         query_lower = query.lower().strip()
         intent = self._classify_intent(query_lower)
         
@@ -92,7 +78,6 @@ class NLPQueryProcessor:
             return self._get_general_info()
     
     def _classify_intent(self, query: str) -> str:
-        """Classify the intent of the query"""
         for intent, patterns in self.query_patterns.items():
             for pattern in patterns:
                 if re.search(pattern, query):
@@ -100,7 +85,6 @@ class NLPQueryProcessor:
         return 'general'
     
     def _get_average_score(self) -> Dict[str, Any]:
-        """Calculate and return average MELD score"""
         avg_score = self.data['meld_score'].mean()
         
         return {
@@ -111,7 +95,6 @@ class NLPQueryProcessor:
         }
     
     def _get_high_risk_patients(self) -> Dict[str, Any]:
-        """Get count of high risk patients"""
         high_risk = len(self.data[self.data['risk_category'] == 'High Risk'])
         total = len(self.data)
         percentage = (high_risk / total) * 100
@@ -124,7 +107,6 @@ class NLPQueryProcessor:
         }
     
     def _get_score_distribution(self) -> Dict[str, Any]:
-        """Get MELD score distribution"""
         min_score = self.data['meld_score'].min()
         max_score = self.data['meld_score'].max()
         median_score = self.data['meld_score'].median()
@@ -137,7 +119,6 @@ class NLPQueryProcessor:
         }
     
     def _get_risk_breakdown(self) -> Dict[str, Any]:
-        """Get risk category breakdown"""
         risk_counts = self.data['risk_category'].value_counts()
         breakdown = []
         for risk, count in risk_counts.items():
@@ -152,7 +133,6 @@ class NLPQueryProcessor:
         }
     
     def _get_statistics(self) -> Dict[str, Any]:
-        """Get comprehensive statistics"""
         stats = {
             'total_patients': len(self.data),
             'average_score': self.data['meld_score'].mean(),
@@ -177,8 +157,6 @@ class NLPQueryProcessor:
         }
     
     def _get_trend_analysis(self) -> Dict[str, Any]:
-        """Get trend analysis (simplified)"""
-        # Group by date and calculate average scores
         daily_avg = self.data.groupby(self.data['score_date'].dt.date)['meld_score'].mean()
         
         if len(daily_avg) > 1:
@@ -196,7 +174,6 @@ class NLPQueryProcessor:
         }
     
     def _get_general_info(self) -> Dict[str, Any]:
-        """Get general information about the dataset"""
         return {
             'success': True,
             'result': f"Dataset contains {len(self.data)} patients with MELD scores ranging from {self.data['meld_score'].min():.1f} to {self.data['meld_score'].max():.1f}",
@@ -205,13 +182,6 @@ class NLPQueryProcessor:
         }
 
 class MELDScoreAnalyzer:
-    """
-    MELD Score Analyzer - Main application class
-    
-    Central orchestrator for the entire system.
-    It handles data loading, NLP processing, and user interface management.
-    """
-    
     def __init__(self):
         """Initialize the analyzer with lazy loading for better performance"""
         self.data = None
@@ -219,15 +189,21 @@ class MELDScoreAnalyzer:
         self.load_data()
     
     def load_data(self):
-        """Load MELD score data"""
         try:
-            # Try to load data file
             data_path = "data/meld_scores.csv"
             if os.path.exists(data_path):
                 self.data = pd.read_csv(data_path)
-                st.success(f"Successfully loaded data: {len(self.data)} records")
+                required_cols = ['meld_score', 'risk_category', 'score_date']
+                missing = [c for c in required_cols if c not in self.data.columns]
+                if missing:
+                    st.warning(
+                        f"CSV is missing required columns: {missing}. "
+                        f"Expected columns include: {required_cols}. Using sample data instead."
+                    )
+                    self.create_sample_data()
+                else:
+                    st.success(f"Successfully loaded data: {len(self.data)} records")
             else:
-                # Create sample data
                 self.create_sample_data()
                 st.info("Using sample data")
         except Exception as e:
@@ -236,12 +212,9 @@ class MELDScoreAnalyzer:
     
     def create_sample_data(self):
         """
-        Create sample MELD score data for demonstration
-        
         Generated synthetic data to represent realistic ICU scenarios.
         The parameters are based on clinical literature for MELD score distributions.
         """
-        # Use seed 42 for reproducibility
         np.random.seed(42)
         n_patients = 100  # Good balance for demo purposes
         
@@ -260,16 +233,12 @@ class MELDScoreAnalyzer:
         # Ensure MELD scores are in reasonable range
         self.data['meld_score'] = np.clip(self.data['meld_score'], 6, 40)
         
-        # Add risk classification
         self.data['risk_category'] = self.data['meld_score'].apply(self.classify_risk)
         
-        # Initialize NLP processor
         self.nlp_processor = NLPQueryProcessor(self.data)
     
     def classify_risk(self, score):
         """
-        Classify risk level based on MELD score
-        
         Using standard clinical thresholds:
         - High Risk: ≥25 (immediate transplant consideration)
         - Medium Risk: 15-24 (monitoring required)
@@ -283,32 +252,25 @@ class MELDScoreAnalyzer:
             return "Low Risk"
     
     def run_app(self):
-        """Run application"""
         st.title("MELD Score Analysis System")
         st.markdown("---")
         
-        # NLP Query Interface
         self._create_nlp_interface()
         
         st.markdown("---")
         
-        # Sidebar
         with st.sidebar:
             st.header("Analysis Options")
             
-            # Risk level filter
             risk_options = ["All"] + list(self.data['risk_category'].unique())
             selected_risk = st.selectbox("Select Risk Level", risk_options)
             
-            # Date range filter
             min_date = self.data['score_date'].min()
             max_date = self.data['score_date'].max()
             date_range = st.date_input("Select Date Range", value=(min_date, max_date))
             
-            # Update data
             filtered_data = self.filter_data(selected_risk, date_range)
         
-        # Main interface
         col1, col2, col3, col4 = st.columns(4)
         
         with col1:
@@ -328,7 +290,6 @@ class MELDScoreAnalyzer:
         
         st.markdown("---")
         
-        # Charts area
         col1, col2 = st.columns(2)
         
         with col1:
@@ -339,26 +300,20 @@ class MELDScoreAnalyzer:
             st.subheader("Risk Level Distribution")
             self.plot_risk_distribution(filtered_data)
         
-        # Detailed data table
         st.subheader("Patient Details")
         st.dataframe(filtered_data, use_container_width=True)
         
-        # Statistics summary
         st.subheader("Statistics Summary")
         self.show_statistics(filtered_data)
     
     def _create_nlp_interface(self):
         """
-        Create NLP query interface
-        
         Designed to be intuitive for medical professionals
         who need quick insights without learning complex query syntax.
         """
         st.subheader("Natural Language Query")
         st.markdown("Ask questions about the MELD score data in natural language!")
-        st.markdown("*This feature makes data analysis more accessible to clinicians.*")
         
-        # Example queries
         with st.expander("Example Queries"):
             st.markdown("""
             **Try these example queries:**
@@ -370,7 +325,6 @@ class MELDScoreAnalyzer:
             - "How are the scores trending?"
             """)
         
-        # Query input
         col1, col2 = st.columns([3, 1])
         
         with col1:
@@ -387,7 +341,6 @@ class MELDScoreAnalyzer:
                 else:
                     st.warning("Please enter a query")
         
-        # Display query history
         if 'query_history' not in st.session_state:
             st.session_state.query_history = []
         
@@ -399,7 +352,6 @@ class MELDScoreAnalyzer:
                     st.markdown("---")
     
     def _process_nlp_query(self, query: str):
-        """Process NLP query and display results"""
         try:
             with st.spinner("Processing your query..."):
                 result = self.nlp_processor.process_query(query)
@@ -407,11 +359,9 @@ class MELDScoreAnalyzer:
             if result['success']:
                 st.success("Query processed successfully!")
                 
-                # Display result
                 st.markdown("**Answer:**")
                 st.write(result['result'])
                 
-                # Display visualization if applicable
                 if result.get('visualization') == 'metric':
                     col1, col2, col3 = st.columns(3)
                     with col1:
@@ -426,7 +376,6 @@ class MELDScoreAnalyzer:
                 elif result.get('visualization') == 'line_chart':
                     self._create_trend_chart(result['data'])
                 
-                # Add to history
                 st.session_state.query_history.append((query, result['result']))
                 
             else:
@@ -436,7 +385,6 @@ class MELDScoreAnalyzer:
             st.error(f"Error processing query: {str(e)}")
     
     def _create_risk_pie_chart(self, data: Dict):
-        """Create risk category pie chart"""
         fig, ax = plt.subplots(figsize=(8, 6))
         
         labels = list(data.keys())
@@ -449,7 +397,6 @@ class MELDScoreAnalyzer:
         st.pyplot(fig)
     
     def _create_score_histogram(self):
-        """Create MELD score histogram"""
         fig, ax = plt.subplots(figsize=(10, 6))
         
         ax.hist(self.data['meld_score'], bins=20, alpha=0.7, color='skyblue', edgecolor='black')
@@ -464,7 +411,6 @@ class MELDScoreAnalyzer:
         st.pyplot(fig)
     
     def _create_trend_chart(self, data: Dict):
-        """Create trend analysis chart"""
         fig, ax = plt.subplots(figsize=(10, 6))
         
         daily_avg = data.get('daily_averages', {})
@@ -482,14 +428,11 @@ class MELDScoreAnalyzer:
             st.pyplot(fig)
     
     def filter_data(self, risk_level, date_range):
-        """Filter data"""
         filtered = self.data.copy()
         
-        # Risk level filter
         if risk_level != "All":
             filtered = filtered[filtered['risk_category'] == risk_level]
         
-        # Date range filter
         if len(date_range) == 2:
             start_date, end_date = date_range
             filtered = filtered[
@@ -500,10 +443,8 @@ class MELDScoreAnalyzer:
         return filtered
     
     def plot_score_distribution(self, data):
-        """Plot MELD score distribution"""
         fig, ax = plt.subplots(figsize=(10, 6))
         
-        # Histogram
         ax.hist(data['meld_score'], bins=20, alpha=0.7, color='skyblue', edgecolor='black')
         ax.axvline(data['meld_score'].mean(), color='red', linestyle='--', 
                   label=f'Mean: {data["meld_score"].mean():.1f}')
@@ -516,7 +457,6 @@ class MELDScoreAnalyzer:
         st.pyplot(fig)
     
     def plot_risk_distribution(self, data):
-        """Plot risk level distribution pie chart"""
         fig, ax = plt.subplots(figsize=(8, 8))
         
         risk_counts = data['risk_category'].value_counts()
@@ -529,7 +469,6 @@ class MELDScoreAnalyzer:
         st.pyplot(fig)
     
     def show_statistics(self, data):
-        """Show statistics summary"""
         col1, col2, col3 = st.columns(3)
         
         with col1:
@@ -554,18 +493,8 @@ class MELDScoreAnalyzer:
                 st.write(f"• {risk}: {count} ({percentage:.1f}%)")
 
 def main():
-    """
-    Main function - Entry point for the application
-    
-    Simple entry point that initializes
-    the analyzer and runs the Streamlit interface.
-    """
-    # Initialize the analyzer
     analyzer = MELDScoreAnalyzer()
-    
-    # Run the main application interface
     analyzer.run_app()
 
 if __name__ == "__main__":
-    # Main execution
     main()
